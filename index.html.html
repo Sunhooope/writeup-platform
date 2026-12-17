@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Write Up — Interactive English Writing Platform</title>
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & PINK + PURPLE/MAUVE THEME
+       ========================================================================= */
+    :root {
+      --bg-grad-start: #fdf2f8;
+      --bg-grad-end: #f3e8ff;
+      --surface: #ffffff;
+      --surface-soft: #faf5ff;
+      --surface-pink: #fdf2f8;
+      --border: #e9d5ff;
+      --border-strong: #f5d0fe;
+
+      --text-main: #2e1065;
+      --text-muted: #6b5b7b;
+
+      --pink: #db2777;
+      --pink-bright: #ec4899;
+      --pink-dark: #be185d;
+      --pink-soft: #fce7f3;
+
+      --purple: #7e22ce;
+      --purple-bright: #9333ea;
+      --purple-dark: #581c87;
+      --purple-soft: #f3e8ff;
+
+      --success: #0d9488;
+      --success-soft: #ccfbf1;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #e11d48;
+      --danger-soft: #ffe4e6;
+
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 10px 28px -10px rgba(126, 34, 206, 0.14);
+      --shadow-sm: 0 4px 12px -4px rgba(219, 39, 119, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, var(--bg-grad-start) 0%, var(--bg-grad-end) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       2. TOP HEADER & NAVIGATION
+       ========================================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--pink) 0%, var(--purple) 100%);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--pink-dark), var(--purple));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-ctl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .pill-ctl select {
+      border: none;
+      background: transparent;
+      color: var(--purple-dark);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .conn-dot.offline {
+      background: var(--danger);
+    }
+
+    .nav-wrap {
+      max-width: 1280px;
+      margin: 10px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .nav-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .nav-tab:hover {
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+
+    .nav-tab.active {
+      background: linear-gradient(135deg, var(--pink) 0%, var(--purple) 100%);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* =========================================================================
+       3. LAYOUT, CARDS, BUTTONS & BADGES
+       ========================================================================= */
+    .container {
+      max-width: 1280px;
+      margin: 18px auto 48px;
+      padding: 0 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .card-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 295px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .workspace-grid, .grid-2, .grid-3, .grid-4 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 11.5px;
+      border-radius: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--pink) 0%, var(--purple) 100%);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-soft {
+      background: var(--purple-soft);
+      color: var(--purple-dark);
+      border: 1px solid var(--border);
+    }
+
+    .btn-pink-soft {
+      background: var(--pink-soft);
+      color: var(--pink-dark);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .b-mastered { background: var(--success-soft); color: var(--success); }
+    .b-open { background: var(--purple-soft); color: var(--purple); }
+    .b-locked { background: var(--warn-soft); color: var(--warn); }
+    .b-support { background: var(--danger-soft); color: var(--danger); }
+
+    .form-grp {
+      margin-bottom: 12px;
+    }
+
+    .form-grp label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      color: var(--text-main);
+      background: #ffffff;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--pink-bright);
+      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.14);
+    }
+
+    textarea.writing-area {
+      min-height: 220px;
+      line-height: 1.65;
+      font-size: 14.5px;
+      resize: vertical;
+    }
+
+    /* =========================================================================
+       4. MODULE STYLES (MASTERY, AUTOSAVE, FEEDBACK, REPORTS, CERTS)
+       ========================================================================= */
+    .stage-item {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 9px;
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .stage-item.active {
+      border-color: var(--pink-bright);
+      background: var(--surface-pink);
+    }
+
+    .stage-item.locked {
+      opacity: 0.72;
+      background: #faf8fc;
+    }
+
+    .autosave-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .feedback-box {
+      margin-top: 14px;
+      border-radius: 12px;
+      padding: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .feedback-box.pass {
+      border-color: #5eead4;
+      background: #f0fdfa;
+    }
+
+    .feedback-box.retry {
+      border-color: #f9a8d4;
+      background: #fdf2f8;
+    }
+
+    .kpi-card {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .kpi-val {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--purple-dark);
+      margin-top: 3px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      background: var(--surface-soft);
+      color: var(--purple-dark);
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .cert-sheet {
+      border: 3px double var(--purple);
+      border-radius: 16px;
+      padding: 24px;
+      background: linear-gradient(160deg, #ffffff 0%, #fdf2f8 55%, #f3e8ff 100%);
+      text-align: center;
+    }
+
+    .cert-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--purple-dark);
+      margin: 6px 0;
+    }
+
+    .cert-student {
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--pink-dark);
+      margin: 8px 0;
+    }
+
+    .subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .subtab {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .subtab.active {
+      background: var(--pink);
+      color: #ffffff;
+      border-color: var(--pink);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      background: var(--text-main);
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--pink-bright);
+    }
+
+    @media print {
+      .topbar, .no-print, .toast {
+        display: none !important;
+      }
+      body {
+        background: #ffffff;
+      }
+      .card {
+        box-shadow: none;
+        border: 1px solid #ddd;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =====================================================================
+       TOP BAR & NAVIGATION
+       ===================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">W</div>
+        <div>
+          <div class="brand-title">Write Up</div>
+          <div class="brand-sub" id="header-school-name">The 37th Secondary School in Makkah</div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="pill-ctl">
+          <span>Role:</span>
+          <select id="role-select" aria-label="Active Role">
+            <option value="student">Student</option>
+            <option value="teacher">Teacher</option>
+            <option value="admin">School Admin</option>
+          </select>
+        </div>
+        <div class="pill-ctl hidden" id="school-filter-wrap">
+          <span>School:</span>
+          <select id="school-select" aria-label="Active School"></select>
+        </div>
+        <div class="pill-ctl" id="teacher-filter-wrap">
+          <span>Teacher:</span>
+          <select id="teacher-select" aria-label="Active Teacher"></select>
+        </div>
+        <div class="pill-ctl" id="student-filter-wrap">
+          <span>Student:</span>
+          <select id="student-select" aria-label="Active Student"></select>
+        </div>
+        <div class="pill-ctl">
+          <span class="conn-dot" id="conn-dot"></span>
+          <span id="conn-text">Online</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-pink-soft" id="install-pwa-btn">Install App (PWA)</button>
+      </div>
+    </div>
+
+    <nav class="nav-wrap no-print" aria-label="Platform Sections">
+      <button type="button" class="nav-tab active" data-tab="workspace">Writing &amp; Mastery</button>
+      <button type="button" class="nav-tab" data-tab="analytics">Student Analytics</button>
+      <button type="button" class="nav-tab" data-tab="reports">Teacher Reports</button>
+      <button type="button" class="nav-tab" data-tab="certificates">Certificate Center</button>
+      <button type="button" class="nav-tab" data-tab="schools">Teachers, Classes &amp; Schools</button>
+      <button type="button" class="nav-tab" data-tab="backup">Backup &amp; Restore</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ===================================================================
+         TAB 1: WRITING WORKSPACE (MASTERY PATH + AUTO SAVE + SMART FEEDBACK)
+         =================================================================== -->
+    <section id="tab-workspace" class="tab-panel">
+      <div class="workspace-grid">
+        <aside class="card">
+          <div class="card-hdr">
+            <div>
+              <h2 class="card-title">Mastery Path</h2>
+              <p class="card-sub">Complete each stage to unlock the next</p>
+            </div>
+            <span class="badge b-open" id="mastery-overall-badge">0 / 4</span>
+          </div>
+          <div id="stage-list"></div>
+
+          <div id="teacher-override-box" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border);">
+            <div class="card-title" style="font-size:13.5px; margin-bottom:8px;">Teacher Mastery Controls</div>
+            <div class="form-grp">
+              <label for="override-unlock-chk">Stage Access</label>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700;">
+                <input type="checkbox" id="override-unlock-chk" /> Manually unlock this stage
+              </label>
+            </div>
+            <div class="form-grp">
+              <label for="override-threshold">Mastery Threshold (%)</label>
+              <select id="override-threshold">
+                <option value="default">Default (75%)</option>
+                <option value="60">Supportive (60%)</option>
+                <option value="70">Standard (70%)</option>
+                <option value="75">Target (75%)</option>
+                <option value="85">Advanced (85%)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-sm btn-soft" id="save-override-btn">Apply Mastery Rule</button>
+          </div>
+        </aside>
+
+        <div class="card">
+          <div class="card-hdr">
+            <div>
+              <span class="badge b-open" id="stage-badge">Stage 1</span>
+              <h2 class="card-title" id="stage-title" style="margin-top:6px;">Stage Title</h2>
+              <p class="card-sub" id="stage-prompt">Prompt instructions</p>
+            </div>
+            <div style="text-align:right;">
+              <div class="card-sub">Required Mastery</div>
+              <div style="font-size:18px; font-weight:800; color:var(--pink-dark);" id="stage-goal-val">75%</div>
+            </div>
+          </div>
+
+          <div class="form-grp">
+            <label for="writing-editor">Your Draft</label>
+            <textarea id="writing-editor" class="writing-area" placeholder="Start writing your English paragraph here..."></textarea>
+          </div>
+
+          <div class="autosave-bar">
+            <div>
+              <span id="autosave-status">Auto Save Ready</span> • <span id="autosave-time">Not saved yet</span>
+            </div>
+            <div style="display:flex; gap:12px; color:var(--purple-dark);">
+              <span id="word-count">0 words</span>
+              <span id="char-count">0 chars</span>
+              <span id="attempt-count">Attempts: 0</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-soft" id="save-draft-btn">Save Draft Now</button>
+            <button type="button" class="btn btn-pink-soft" id="hint-btn">Progressive Hint</button>
+            <button type="button" class="btn btn-primary" id="submit-draft-btn">Submit &amp; Check</button>
+            <button type="button" class="btn btn-outline" id="retry-btn">Try Again</button>
+          </div>
+
+          <div id="feedback-area" class="feedback-box hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 2: STUDENT ANALYTICS
+         =================================================================== -->
+    <section id="tab-analytics" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-hdr">
+          <div>
+            <h2 class="card-title" id="analytics-student-title">Student Writing Analytics</h2>
+            <p class="card-sub" id="analytics-student-sub">Progress across stages and core writing skills</p>
+          </div>
+          <span class="badge b-mastered" id="analytics-avg-badge">Average: 0%</span>
+        </div>
+        <div class="grid-4" id="analytics-kpis"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:4px;">Stage Mastery Progression</h3>
+          <p class="card-sub" style="margin-bottom:12px;">Best score achieved in each writing stage</p>
+          <div id="stage-chart-wrap"></div>
+        </div>
+        <div class="card">
+          <h3 class="card-title" style="margin-bottom:4px;">Writing Skill Breakdown</h3>
+          <p class="card-sub" style="margin-bottom:12px;">Grammar, Mechanics, Vocabulary, and Organization</p>
+          <div id="skills-chart-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 3: TEACHER REPORTS (CSV/EXCEL & PRINT/PDF)
+         =================================================================== -->
+    <section id="tab-reports" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h2 class="card-title">Teacher Class Reports</h2>
+            <p class="card-sub" id="reports-meta-line">The 37th Secondary School in Makkah • Teacher: Areej Alhothaly</p>
+          </div>
+          <div class="btn-row no-print" style="margin-top:0;">
+            <button type="button" class="btn btn-sm btn-success" id="export-csv-btn">Export CSV (Excel)</button>
+            <button type="button" class="btn btn-sm btn-primary" id="print-pdf-btn">Print / Export PDF</button>
+          </div>
+        </div>
+
+        <div id="print-report-header" class="hidden" style="margin-bottom:12px; font-weight:700;"></div>
+
+        <div class="grid-4 no-print" style="margin-bottom:12px;">
+          <div class="form-grp"><label for="rep-teacher">Teacher</label><select id="rep-teacher"></select></div>
+          <div class="form-grp"><label for="rep-class">Class</label><select id="rep-class"></select></div>
+          <div class="form-grp"><label for="rep-stage">Stage</label><select id="rep-stage"></select></div>
+          <div class="form-grp">
+            <label for="rep-status">Status</label>
+            <select id="rep-status">
+              <option value="ALL">All Statuses</option>
+              <option value="Mastered">Mastered</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Needs Support">Needs Support</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grp no-print" style="max-width:340px; margin-bottom:12px;">
+          <label for="rep-search">Search Student</label>
+          <input type="text" id="rep-search" placeholder="Search student name..." />
+        </div>
+
+        <div class="grid-4" id="reports-kpis" style="margin-bottom:14px;"></div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Class</th>
+                <th>Teacher</th>
+                <th>Score</th>
+                <th>Attempts</th>
+                <th>Status</th>
+                <th>Updated</th>
+              </tr>
+            </thead>
+            <tbody id="reports-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 4: CERTIFICATE CENTER (WITH SVG QR CODE)
+         =================================================================== -->
+    <section id="tab-certificates" class="tab-panel hidden">
+      <div class="grid-2">
+        <div class="card no-print">
+          <div class="card-hdr">
+            <div>
+              <h2 class="card-title">Certificate Center</h2>
+              <p class="card-sub">Issue achievement certificates and verify QR codes</p>
+            </div>
+            <div class="subtabs" style="margin:0;">
+              <button type="button" class="subtab active" data-cert-tab="issue">Issue</button>
+              <button type="button" class="subtab" data-cert-tab="verify">Verify QR</button>
+            </div>
+          </div>
+
+          <div id="cert-pane-issue">
+            <div class="form-grp"><label for="cert-teacher">Issuing Teacher</label><select id="cert-teacher"></select></div>
+            <div class="form-grp"><label for="cert-student">Student</label><select id="cert-student"></select></div>
+            <div class="form-grp">
+              <label for="cert-title">Achievement Title</label>
+              <select id="cert-title">
+                <option value="Mastery in Descriptive Paragraph Writing">Mastery in Descriptive Paragraph Writing</option>
+                <option value="Excellence in Narrative &amp; Opinion Writing">Excellence in Narrative &amp; Opinion Writing</option>
+                <option value="Outstanding Writing Effort &amp; Revision">Outstanding Writing Effort &amp; Revision</option>
+              </select>
+            </div>
+            <div class="form-grp"><label for="cert-score">Score / Distinction</label><input type="text" id="cert-score" value="94%" /></div>
+            <button type="button" class="btn btn-primary" id="issue-cert-btn">Generate Certificate</button>
+          </div>
+
+          <div id="cert-pane-verify" class="hidden">
+            <div class="form-grp"><label for="verify-cert-input">Certificate ID</label><input type="text" id="verify-cert-input" placeholder="e.g., WU-37M-2026-1042" /></div>
+            <button type="button" class="btn btn-soft" id="verify-cert-btn">Verify Certificate</button>
+            <div id="verify-cert-result" style="margin-top:12px;"></div>
+          </div>
+
+          <div style="margin-top:18px;">
+            <h3 class="card-title" style="font-size:14px; margin-bottom:8px;">Issued Certificates</h3>
+            <div id="cert-gallery" style="display:flex; flex-direction:column; gap:8px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="cert-sheet" id="cert-preview"></div>
+          <div class="btn-row no-print" style="justify-content:center;">
+            <button type="button" class="btn btn-primary" id="print-cert-btn">Print Certificate</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 5: TEACHERS, CLASSES, STUDENTS, SCHOOLS & CURRICULUM
+         =================================================================== -->
+    <section id="tab-schools" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h2 class="card-title">Teachers, Classes, Students &amp; Schools Hub</h2>
+            <p class="card-sub">Manage teachers (Areej Alhothaly &amp; Lamia Qattan), add teachers, create classes, and enroll students individually or in batch</p>
+          </div>
+          <div class="subtabs" style="margin:0;">
+            <button type="button" class="subtab active" data-mgmt-tab="teachers">Teachers</button>
+            <button type="button" class="subtab" data-mgmt-tab="classes">Classes</button>
+            <button type="button" class="subtab" data-mgmt-tab="students">Students</button>
+            <button type="button" class="subtab" data-mgmt-tab="schools">Schools</button>
+            <button type="button" class="subtab" data-mgmt-tab="curriculum">Curriculum</button>
+          </div>
+        </div>
+
+        <!-- Teachers -->
+        <div id="mgmt-pane-teachers">
+          <div class="grid-2">
+            <div>
+              <h3 class="card-title" style="margin-bottom:10px;">Teachers List</h3>
+              <div id="mgmt-teachers-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+            <div class="card" style="box-shadow:none; background:var(--surface-soft);" id="new-teacher-section">
+              <h3 class="card-title" id="tch-form-title" style="margin-bottom:10px;">New Teacher</h3>
+              <input type="hidden" id="edit-tch-id" value="" />
+              <div class="form-grp"><label for="add-tch-name">Teacher Name</label><input type="text" id="add-tch-name" placeholder="e.g., Rajia Mandili" /></div>
+              <div class="grid-2" style="gap:10px;">
+                <div class="form-grp"><label for="add-tch-code">Teacher ID / Code</label><input type="text" id="add-tch-code" placeholder="e.g., TCH-205" /></div>
+                <div class="form-grp"><label for="add-tch-grade">Grade Level</label><input type="text" id="add-tch-grade" placeholder="e.g., Grade 10 / 11" /></div>
+              </div>
+              <div class="form-grp"><label for="add-tch-role">Role / Subject</label><input type="text" id="add-tch-role" value="English Writing Teacher" /></div>
+              <div class="form-grp"><label for="add-tch-school">School</label><select id="add-tch-school"></select></div>
+              <div class="form-grp"><label for="add-tch-email">Email / Contact Notes</label><input type="text" id="add-tch-email" placeholder="e.g., lamia@writeup.local" /></div>
+              <div class="form-grp">
+                <label for="add-tch-classes">Assigned Classes (Comma or line separated)</label>
+                <input type="text" id="add-tch-classes" placeholder="e.g., Grade 10 - Section E, Grade 11 - Section B" />
+              </div>
+              <div class="form-grp">
+                <label for="add-tch-students">Initial Students for First Class (One per line)</label>
+                <textarea id="add-tch-students" style="min-height:85px;" placeholder="e.g., Noor Al-Harbi&#10;Joud Al-Ghamdi&#10;Razan Al-Otaibi"></textarea>
+              </div>
+              <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:700; margin-bottom:10px;">
+                <input type="checkbox" id="add-tch-active" checked /> Set as Active Teacher
+              </label>
+              <div class="btn-row" style="margin-top:0;">
+                <button type="button" class="btn btn-primary" id="save-tch-btn">Save New Teacher &amp; Data</button>
+                <button type="button" class="btn btn-outline hidden" id="cancel-tch-edit-btn">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Classes -->
+        <div id="mgmt-pane-classes" class="hidden">
+          <div class="grid-2">
+            <div>
+              <h3 class="card-title" style="margin-bottom:10px;">Classes &amp; Sections</h3>
+              <div id="mgmt-classes-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+            <div class="card" style="box-shadow:none; background:var(--surface-soft);">
+              <h3 class="card-title" id="cls-form-title" style="margin-bottom:10px;">Add Class</h3>
+              <input type="hidden" id="edit-cls-id" value="" />
+              <div class="form-grp"><label for="add-cls-name">Class Name</label><input type="text" id="add-cls-name" placeholder="e.g., Grade 10 - Section A" /></div>
+              <div class="form-grp"><label for="add-cls-teacher">Assigned Teacher</label><select id="add-cls-teacher"></select></div>
+              <div class="form-grp"><label for="add-cls-school">School</label><select id="add-cls-school"></select></div>
+              <div class="btn-row" style="margin-top:0;">
+                <button type="button" class="btn btn-primary" id="save-cls-btn">Save Class</button>
+                <button type="button" class="btn btn-outline hidden" id="cancel-cls-edit-btn">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Students -->
+        <div id="mgmt-pane-students" class="hidden">
+          <div class="grid-2">
+            <div>
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+                <h3 class="card-title">Students Roster</h3>
+                <select id="filter-stu-class" style="width:auto; min-width:190px;" aria-label="Filter Students by Class"></select>
+              </div>
+              <div id="mgmt-students-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:14px;">
+              <div class="card" style="box-shadow:none; background:var(--surface-soft);">
+                <h3 class="card-title" id="stu-form-title" style="margin-bottom:10px;">Add Single Student</h3>
+                <input type="hidden" id="edit-stu-id" value="" />
+                <div class="form-grp"><label for="add-stu-name">Student Full Name</label><input type="text" id="add-stu-name" placeholder="e.g., Lana Al-Mutairi" /></div>
+                <div class="form-grp"><label for="add-stu-class">Teacher &amp; Class</label><select id="add-stu-class"></select></div>
+                <div class="grid-2" style="gap:10px;">
+                  <div class="form-grp"><label for="add-stu-id-code">Student ID (Optional)</label><input type="text" id="add-stu-id-code" placeholder="e.g., STD-109" /></div>
+                  <div class="form-grp"><label for="add-stu-notes">Notes (Optional)</label><input type="text" id="add-stu-notes" placeholder="e.g., Strong vocabulary" /></div>
+                </div>
+                <div class="btn-row" style="margin-top:0;">
+                  <button type="button" class="btn btn-primary" id="save-stu-btn">Save Student</button>
+                  <button type="button" class="btn btn-outline hidden" id="cancel-stu-edit-btn">Cancel</button>
+                </div>
+              </div>
+
+              <div class="card" style="box-shadow:none; background:var(--surface-soft);">
+                <h3 class="card-title" style="margin-bottom:6px;">Batch Add Students</h3>
+                <p class="card-sub" style="margin-bottom:10px;">Enter one student name per line to add multiple students at once.</p>
+                <div class="form-grp"><label for="batch-stu-class">Target Teacher &amp; Class</label><select id="batch-stu-class"></select></div>
+                <div class="form-grp">
+                  <label for="batch-stu-names">Student Names (One per line)</label>
+                  <textarea id="batch-stu-names" style="min-height:105px;" placeholder="Asma Al-Harbi&#10;Rana Al-Ghamdi&#10;Lina Al-Qahtani"></textarea>
+                </div>
+                <button type="button" class="btn btn-soft" id="batch-add-stu-btn">Add Batch Students</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Schools -->
+        <div id="mgmt-pane-schools" class="hidden">
+          <div class="grid-2">
+            <div id="mgmt-schools-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+            <div class="card" style="box-shadow:none; background:var(--surface-soft);">
+              <h3 class="card-title" style="margin-bottom:10px;">Add New School</h3>
+              <div class="form-grp"><label for="add-sch-name">School Name</label><input type="text" id="add-sch-name" placeholder="e.g., Makkah Model School" /></div>
+              <div class="form-grp"><label for="add-sch-city">City</label><input type="text" id="add-sch-city" value="Makkah" /></div>
+              <button type="button" class="btn btn-primary" id="add-sch-btn">Add School</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Curriculum -->
+        <div id="mgmt-pane-curriculum" class="hidden">
+          <div id="mgmt-stages-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         TAB 6: BACKUP & RESTORE
+         =================================================================== -->
+    <section id="tab-backup" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-hdr">
+          <div>
+            <h2 class="card-title">Backup &amp; Restore</h2>
+            <p class="card-sub">Export, import, or reset local Write Up platform data</p>
+          </div>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" class="btn btn-primary" id="export-backup-btn">Export Backup JSON</button>
+            <button type="button" class="btn btn-outline" id="reset-seed-btn">Reset Demo Data</button>
+          </div>
+        </div>
+
+        <div class="grid-3" id="backup-kpis" style="margin-bottom:14px;"></div>
+
+        <div class="card-sub" style="margin-bottom:10px;">
+          Storage Size: <strong id="backup-size-kb">0 KB</strong> • Last Backup: <strong id="backup-last-ts">Never</strong>
+        </div>
+
+        <div class="form-grp">
+          <label for="backup-file-input">Load JSON File</label>
+          <input type="file" id="backup-file-input" accept="application/json,.json" />
+        </div>
+
+        <div class="form-grp">
+          <label for="backup-json-input">Backup JSON Data</label>
+          <textarea id="backup-json-input" style="min-height:140px;" placeholder="Paste backup JSON here to restore..."></textarea>
+        </div>
+
+        <button type="button" class="btn btn-success" id="import-backup-btn">Restore Backup</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-box" class="toast hidden"></div>
+
+  <script>
+    /* =========================================================================
+       1. CONSTANTS & DEFAULT CURRICULUM
+       ========================================================================= */
+    const STORAGE_KEY = "write_up_platform_v2";
+    const DEFAULT_THRESHOLD = 75;
+
+    const DEFAULT_STAGES = [
+      {
+        id: "st-1",
+        order: 1,
+        title: "Topic Sentence & Clear Focus",
+        minWords: 20,
+        threshold: DEFAULT_THRESHOLD,
+        prompt: "Write a clear topic sentence and brief opening about a favorite place in Makkah or a memorable school day. Remember to capitalize the first word and end with a period.",
+        hints: [
+          "Start with a capital letter and introduce one main idea clearly.",
+          "Include specific words like peaceful, morning, library, or courtyard and end with a period.",
+          "Example: The courtyard at my school feels peaceful every morning before classes start."
+        ],
+        explanation: "A strong opening sentence states a clear topic, starts with a capital letter, ends with punctuation, and avoids vague fragments."
+      },
+      {
+        id: "st-2",
+        order: 2,
+        title: "Supporting Details & Sensory Words",
+        minWords: 35,
+        threshold: DEFAULT_THRESHOLD,
+        prompt: "Expand your paragraph with sensory details (what you see, hear, or feel) and specific examples that support your main idea.",
+        hints: [
+          "Add concrete sensory adjectives such as bright, warm, quiet, or fresh.",
+          "Write at least two complete sentences connected naturally.",
+          "Example: Warm sunlight filters through the windows while students share quiet notes together."
+        ],
+        explanation: "Supporting details prove and enrich the topic sentence using vivid imagery and complete sentences."
+      },
+      {
+        id: "st-3",
+        order: 3,
+        title: "Transitions & Sentence Variety",
+        minWords: 45,
+        threshold: DEFAULT_THRESHOLD,
+        prompt: "Connect your ideas smoothly using transition words (such as however, moreover, therefore, first, or finally) and vary sentence lengths.",
+        hints: [
+          "Use a transition word like 'However,' or 'Moreover,' followed by a comma.",
+          "Mix shorter and longer sentences so your writing flows naturally.",
+          "Example: However, revising my draft carefully helps me notice missing commas and unclear phrasing."
+        ],
+        explanation: "Transitions guide the reader from one thought to the next and show logical relationships between ideas."
+      },
+      {
+        id: "st-4",
+        order: 4,
+        title: "Concluding Sentence & Polish",
+        minWords: 50,
+        threshold: DEFAULT_THRESHOLD,
+        prompt: "Write a complete mini-paragraph that concludes with a strong closing thought echoing your main idea without repeating the exact same words.",
+        hints: [
+          "End with a concluding signal such as 'In conclusion,' or 'Overall,' and restate your main takeaway.",
+          "Check capitalization, spacing, and end punctuation across every sentence.",
+          "Example: Overall, steady practice turns rough ideas into clear and confident English writing."
+        ],
+        explanation: "An effective conclusion wraps up the main point cleanly and leaves a lasting impression on the reader."
+      }
+    ];
+
+    /* =========================================================================
+       2. STATE MANAGEMENT & PERSISTENCE
+       ========================================================================= */
+    function buildSeedState() {
+      const now = new Date().toISOString();
+      const today = now.slice(0, 10);
+      return {
+        appName: "Write Up",
+        version: "2.0.0",
+        lastBackupAt: null,
+        activeRole: "student",
+        activeSchoolId: "sch-37m",
+        activeTeacherId: "tch-areej",
+        activeStudentId: "stu-sara",
+        activeStageId: "st-1",
+        schools: [
+          { id: "sch-37m", name: "The 37th Secondary School in Makkah", city: "Makkah", primary: true },
+          { id: "sch-noor", name: "Al-Noor Secondary School", city: "Makkah", primary: false }
+        ],
+        teachers: [
+          { id: "tch-areej", schoolId: "sch-37m", name: "Areej Alhothaly", role: "Lead English Teacher", email: "areej@writeup.local", primary: true },
+          { id: "tch-ragheed", schoolId: "sch-37m", name: "Rajia Mandili", role: "English Writing Teacher", email: "rajia@writeup.local", primary: false },
+          { id: "tch-faten", schoolId: "sch-37m", name: "Faten Al-Shehri", role: "English Writing Teacher", email: "faten@writeup.local", primary: false },
+          { id: "tch-nisreen", schoolId: "sch-37m", name: "Nisreen Attar", role: "English Writing Teacher", email: "nisreen@writeup.local", primary: false },
+          { id: "tch-lamia", schoolId: "sch-37m", name: "Lamia Qattan", role: "English Writing Teacher", email: "lamia@writeup.local", primary: false },
+          { id: "tch-mona", schoolId: "sch-noor", name: "Mona Al-Qahtani", role: "English Teacher", email: "mona@writeup.local", primary: false }
+        ],
+        classes: [
+          { id: "cls-10a", schoolId: "sch-37m", teacherId: "tch-areej", name: "Grade 10 - Section A" },
+          { id: "cls-10b", schoolId: "sch-37m", teacherId: "tch-ragheed", name: "Grade 10 - Section B" },
+          { id: "cls-10c", schoolId: "sch-37m", teacherId: "tch-faten", name: "Grade 10 - Section C" },
+          { id: "cls-10d", schoolId: "sch-37m", teacherId: "tch-nisreen", name: "Grade 10 - Section D" },
+          { id: "cls-11a", schoolId: "sch-37m", teacherId: "tch-lamia", name: "Grade 11 - Section A" },
+          { id: "cls-n10", schoolId: "sch-noor", teacherId: "tch-mona", name: "Grade 10 - Section C" }
+        ],
+        students: [
+          { id: "stu-sara", schoolId: "sch-37m", classId: "cls-10a", studentCode: "STD-101", notes: "Consistent drafts", name: "Sara Al-Harbi", skills: { Grammar: 88, Mechanics: 92, Vocabulary: 84, Organization: 90 } },
+          { id: "stu-noura", schoolId: "sch-37m", classId: "cls-10a", studentCode: "STD-102", notes: "Steady progress", name: "Noura Al-Otaibi", skills: { Grammar: 82, Mechanics: 80, Vocabulary: 84, Organization: 78 } },
+          { id: "stu-reem", schoolId: "sch-37m", classId: "cls-10a", studentCode: "STD-103", notes: "Focus on transitions", name: "Reem Al-Ghamdi", skills: { Grammar: 72, Mechanics: 68, Vocabulary: 74, Organization: 70 } },
+          { id: "stu-maya", schoolId: "sch-37m", classId: "cls-10b", studentCode: "STD-104", notes: "Strong descriptive detail", name: "Maya Al-Qahtani", skills: { Grammar: 90, Mechanics: 86, Vocabulary: 88, Organization: 92 } },
+          { id: "stu-huda", schoolId: "sch-37m", classId: "cls-10b", studentCode: "STD-105", notes: "Good punctuation", name: "Huda Al-Shehri", skills: { Grammar: 76, Mechanics: 78, Vocabulary: 74, Organization: 72 } },
+          { id: "stu-dana", schoolId: "sch-37m", classId: "cls-10b", studentCode: "STD-106", notes: "Needs sentence variety", name: "Dana Al-Zahrani", skills: { Grammar: 66, Mechanics: 62, Vocabulary: 70, Organization: 68 } },
+          { id: "stu-salma", schoolId: "sch-37m", classId: "cls-11a", studentCode: "STD-107", notes: "Strong essays", name: "Salma Al-Sulami", skills: { Grammar: 86, Mechanics: 85, Vocabulary: 87, Organization: 84 } },
+          { id: "stu-jana", schoolId: "sch-noor", classId: "cls-n10", studentCode: "STD-201", notes: "Clear narrative", name: "Jana Al-Maliki", skills: { Grammar: 85, Mechanics: 84, Vocabulary: 82, Organization: 86 } }
+        ],
+        stages: JSON.parse(JSON.stringify(DEFAULT_STAGES)),
+        progress: {},
+        certificates: [
+          {
+            id: "WU-37M-2026-1042",
+            schoolId: "sch-37m",
+            schoolName: "The 37th Secondary School in Makkah",
+            studentId: "stu-sara",
+            studentName: "Sara Al-Harbi",
+            title: "Mastery in Descriptive Paragraph Writing",
+            score: "92%",
+            teacherName: "Teacher Areej Alhothaly",
+            issuedAt: today
+          }
+        ]
+      };
+    }
+
+    let state = buildSeedState();
+
+    function ensureInitialStudentProgress(stuId) {
+      const now = new Date().toISOString();
+      state.stages.forEach((stg) => {
+        const key = `${stuId}__${stg.id}`;
+        if (!state.progress[key]) {
+          state.progress[key] = {
+            draft: "",
+            submitted: false,
+            score: 0,
+            bestScore: 0,
+            attempts: 0,
+            manualOverride: null,
+            customThreshold: null,
+            updatedAt: now,
+            history: []
+          };
+        }
+      });
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const seed = buildSeedState();
+        if (!raw) {
+          seed.students.forEach((s) => {
+            state = seed;
+            ensureInitialStudentProgress(s.id);
+          });
+          return seed;
+        }
+        const parsed = JSON.parse(raw);
+        const merged = {
+          ...seed,
+          ...parsed,
+          schools: Array.isArray(parsed.schools) && parsed.schools.length ? parsed.schools : seed.schools,
+          teachers: Array.isArray(parsed.teachers) && parsed.teachers.length ? parsed.teachers : seed.teachers,
+          classes: Array.isArray(parsed.classes) && parsed.classes.length ? parsed.classes : seed.classes,
+          students: Array.isArray(parsed.students) && parsed.students.length ? parsed.students : seed.students,
+          stages: Array.isArray(parsed.stages) && parsed.stages.length ? parsed.stages : seed.stages,
+          progress: parsed.progress && typeof parsed.progress === "object" ? parsed.progress : {},
+          certificates: Array.isArray(parsed.certificates) ? parsed.certificates : seed.certificates
+        };
+        state = merged;
+        merged.students.forEach((s) => ensureInitialStudentProgress(s.id));
+        return merged;
+      } catch (err) {
+        console.warn("Restoring seed state due to parse error:", err);
+        const seed = buildSeedState();
+        state = seed;
+        seed.students.forEach((s) => ensureInitialStudentProgress(s.id));
+        return seed;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        return true;
+      } catch (err) {
+        console.error("Save failed:", err);
+        toast("Unable to write to browser storage.");
+        return false;
+      }
+    }
+
+    state = loadState();
+
+    /* =========================================================================
+       3. HELPERS & SMART WRITING EVALUATOR
+       ========================================================================= */
+    function esc(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toast(msg) {
+      const box = document.getElementById("toast-box");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => box.classList.add("hidden"), 2800);
+    }
+
+    const getSchool = (id = state.activeSchoolId) => state.schools.find((s) => s.id === id) || state.schools[0];
+    const getTeachers = (schId = null) => (schId ? state.teachers.filter((t) => t.schoolId === schId) : state.teachers);
+    const getActiveTeacher = () => state.teachers.find((t) => t.id === state.activeTeacherId) || getTeachers(state.activeSchoolId)[0] || state.teachers[0];
+    const getClasses = (schId = state.activeSchoolId) => state.classes.filter((c) => c.schoolId === schId);
+    const getClassObj = (cid) => state.classes.find((c) => c.id === cid) || null;
+    const getClassName = (cid) => (getClassObj(cid) || {}).name || "—";
+    const getTeacherName = (tid) => (state.teachers.find((t) => t.id === tid) || {}).name || "Unassigned";
+    const getStudents = (schId = state.activeSchoolId) => state.students.filter((s) => s.schoolId === schId);
+    const getActiveStudent = () => {
+      const list = getStudents();
+      return list.find((s) => s.id === state.activeStudentId) || list[0] || state.students[0];
+    };
+    const getActiveStage = () => state.stages.find((s) => s.id === state.activeStageId) || state.stages[0];
+
+    function getProg(stuId, stgId) {
+      ensureInitialStudentProgress(stuId);
+      return state.progress[`${stuId}__${stgId}`];
+    }
+
+    function getThreshold(stuId, stg) {
+      const p = getProg(stuId, stg.id);
+      return typeof p.customThreshold === "number" ? p.customThreshold : (stg.threshold || DEFAULT_THRESHOLD);
+    }
+
+    function isStageUnlocked(stuId, stg) {
+      if (state.activeRole === "teacher" || state.activeRole === "admin") return true;
+      const p = getProg(stuId, stg.id);
+      if (p.manualOverride === true) return true;
+      if (stg.order === 1) return true;
+      const prev = state.stages.find((s) => s.order === stg.order - 1);
+      if (!prev) return true;
+      const prevProg = getProg(stuId, prev.id);
+      return prevProg.bestScore >= getThreshold(stuId, prev);
+    }
+
+    function countWords(text) {
+      const tokens = String(text || "").trim().match(/[A-Za-z0-9']+/g);
+      return tokens ? tokens.length : 0;
+    }
+
+    function evaluateWriting(text, stage) {
+      const trimmed = String(text || "").trim();
+      const words = countWords(trimmed);
+      const sentences = trimmed.split(/[.!?]+/).map((s) => s.trim()).filter(Boolean);
+      const startsCapital = /^[A-Z]/.test(trimmed);
+      const endsPunct = /[.!?]$/.test(trimmed);
+      const hasDoubleSpace = /\s{2,}/.test(trimmed);
+      const lowerWords = (trimmed.toLowerCase().match(/[a-z']+/g) || []);
+      const uniqueRatio = lowerWords.length ? new Set(lowerWords).size / lowerWords.length : 0;
+      const transitions = ["however", "moreover", "therefore", "furthermore", "meanwhile", "consequently", "first", "finally", "overall", "also"];
+      const hasTransition = transitions.some((w) => new RegExp(`\\b${w}\\b`, "i").test(trimmed));
+
+      let grammar = 55;
+      let mechanics = 55;
+      let vocabulary = 55;
+      let organization = 55;
+      const issues = [];
+
+      if (words >= stage.minWords) {
+        organization += 22;
+      } else {
+        const gap = stage.minWords - words;
+        organization += Math.max(0, Math.round((words / stage.minWords) * 18));
+        issues.push(`Add about ${gap} more word(s) to meet the ${stage.minWords}-word target for this stage.`);
+      }
+
+      if (sentences.length >= (stage.order >= 2 ? 2 : 1)) {
+        grammar += 20;
+        organization += 10;
+      } else {
+        grammar += 5;
+        issues.push("Write at least one complete sentence with clear subject-verb structure.");
+      }
+
+      if (startsCapital && endsPunct && !hasDoubleSpace) {
+        mechanics += 30;
+      } else {
+        if (!startsCapital) issues.push("Begin your writing with a capital letter.");
+        if (!endsPunct) issues.push("End your writing with a period (.), exclamation mark (!), or question mark (?).");
+        if (hasDoubleSpace) issues.push("Remove extra spaces between words.");
+        mechanics += 10;
+      }
+
+      if (uniqueRatio >= 0.7 && words >= 12) {
+        vocabulary += 28;
+      } else {
+        vocabulary += 12;
+        issues.push("Vary your word choices instead of repeating the same words.");
+      }
+
+      if (stage.order >= 3 && hasTransition) {
+        organization += 13;
+      } else if (stage.order >= 3) {
+        issues.push("Include a transition word (such as However, Moreover, or Overall) to link ideas.");
+      }
+
+      grammar = Math.min(100, grammar);
+      mechanics = Math.min(100, mechanics);
+      vocabulary = Math.min(100, vocabulary);
+      organization = Math.min(100, organization);
+      const score = Math.round((grammar + mechanics + vocabulary + organization) / 4);
+
+      return { score, grammar, mechanics, vocabulary, organization, words, issues };
+    }
+
+    /* =========================================================================
+       4. HEADER, NAVIGATION & WORKSPACE RENDERING
+       ========================================================================= */
+    function syncHeader() {
+      const sch = getSchool();
+      document.getElementById("header-school-name").textContent = sch.name;
+      document.getElementById("role-select").value = state.activeRole;
+
+      const showSchool = state.activeRole === "teacher" || state.activeRole === "admin";
+      document.getElementById("school-filter-wrap").classList.toggle("hidden", !showSchool);
+      document.getElementById("school-select").innerHTML = state.schools
+        .map((s) => `<option value="${s.id}" ${s.id === state.activeSchoolId ? "selected" : ""}>${esc(s.name)}</option>`)
+        .join("");
+
+      const tchList = getTeachers(state.activeSchoolId);
+      const effectiveTeachers = tchList.length ? tchList : state.teachers;
+      if (!effectiveTeachers.some((t) => t.id === state.activeTeacherId) && effectiveTeachers[0]) {
+        state.activeTeacherId = effectiveTeachers[0].id;
+      }
+      document.getElementById("teacher-select").innerHTML = effectiveTeachers
+        .map((t) => `<option value="${t.id}" ${t.id === state.activeTeacherId ? "selected" : ""}>${esc(t.name)}</option>`)
+        .join("");
+
+      const stuList = getStudents();
+      if (!stuList.some((s) => s.id === state.activeStudentId) && stuList[0]) {
+        state.activeStudentId = stuList[0].id;
+      }
+      document.getElementById("student-select").innerHTML = stuList
+        .map((s) => `<option value="${s.id}" ${s.id === state.activeStudentId ? "selected" : ""}>${esc(s.name)}</option>`)
+        .join("");
+
+      const offline = !navigator.onLine;
+      document.getElementById("conn-dot").classList.toggle("offline", offline);
+      document.getElementById("conn-text").textContent = offline ? "Offline" : "Online";
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".nav-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+      ["workspace", "analytics", "reports", "certificates", "schools", "backup"].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName);
+      });
+
+      if (tabName === "workspace") renderWorkspace();
+      if (tabName === "analytics") renderAnalytics();
+      if (tabName === "reports") renderReports();
+      if (tabName === "certificates") renderCertificates();
+      if (tabName === "schools") renderSchoolMgmt();
+      if (tabName === "backup") renderBackup();
+    }
+
+    function renderWorkspace() {
+      const stu = getActiveStudent();
+      if (!stu) return;
+
+      let masteredCount = 0;
+      document.getElementById("stage-list").innerHTML = state.stages
+        .map((stg) => {
+          const p = getProg(stu.id, stg.id);
+          const goal = getThreshold(stu.id, stg);
+          const unlocked = isStageUnlocked(stu.id, stg);
+          const mastered = p.bestScore >= goal;
+          if (mastered) masteredCount += 1;
+
+          const badgeClass = mastered ? "b-mastered" : unlocked ? "b-open" : "b-locked";
+          const badgeLabel = mastered ? `Mastered (${p.bestScore}%)` : unlocked ? `Unlocked (${p.bestScore}%)` : `Locked (${goal}%)`;
+
+          return `
+            <div class="stage-item ${stg.id === state.activeStageId ? "active" : ""} ${!unlocked ? "locked" : ""}" data-stage-id="${stg.id}">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                <strong style="font-size:13px;">${stg.order}. ${esc(stg.title)}</strong>
+                <span class="badge ${badgeClass}">${badgeLabel}</span>
+              </div>
+              <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">Min ${stg.minWords} words • Goal ${goal}%</div>
+            </div>
+          `;
+        })
+        .join("");
+
+      document.getElementById("mastery-overall-badge").textContent = `${masteredCount} / ${state.stages.length}`;
+
+      document.querySelectorAll(".stage-item").forEach((el) => {
+        el.addEventListener("click", () => {
+          const clickedStage = state.stages.find((s) => s.id === el.dataset.stageId);
+          if (!clickedStage) return;
+          if (!isStageUnlocked(stu.id, clickedStage)) {
+            toast(`Complete Stage ${clickedStage.order - 1} or ask your teacher to unlock this stage.`);
+            return;
+          }
+          state.activeStageId = clickedStage.id;
+          saveState();
+          renderWorkspace();
+        });
+      });
+
+      const curStage = getActiveStage();
+      const prog = getProg(stu.id, curStage.id);
+      const goal = getThreshold(stu.id, curStage);
+      const unlocked = isStageUnlocked(stu.id, curStage);
+
+      document.getElementById("stage-badge").textContent = `Stage ${curStage.order}`;
+      document.getElementById("stage-title").textContent = curStage.title;
+      document.getElementById("stage-prompt").textContent = curStage.prompt;
+      document.getElementById("stage-goal-val").textContent = `${goal}%`;
+
+      const editor = document.getElementById("writing-editor");
+      editor.value = prog.draft || "";
+      editor.disabled = !unlocked;
+      document.getElementById("save-draft-btn").disabled = !unlocked;
+      document.getElementById("submit-draft-btn").disabled = !unlocked;
+      document.getElementById("hint-btn").disabled = !unlocked;
+
+      updateEditorCounters(editor.value, prog);
+
+      const showTeacherControls = state.activeRole === "teacher" || state.activeRole === "admin";
+      document.getElementById("teacher-override-box").classList.toggle("hidden", !showTeacherControls);
+      if (showTeacherControls) {
+        document.getElementById("override-unlock-chk").checked = prog.manualOverride === true;
+        document.getElementById("override-threshold").value = prog.customThreshold ? String(prog.customThreshold) : "default";
+      }
+
+      const fbBox = document.getElementById("feedback-area");
+      if (!unlocked) {
+        fbBox.className = "feedback-box retry";
+        fbBox.classList.remove("hidden");
+        fbBox.innerHTML = `<strong>Stage Locked:</strong> Reach at least ${goal}% mastery on the previous stage to continue.`;
+      } else if (prog.attempts > 0) {
+        renderFeedbackCard(evaluateWriting(prog.draft, curStage), prog.score >= goal, goal, prog.attempts);
+      } else {
+        fbBox.classList.add("hidden");
+        fbBox.innerHTML = "";
+      }
+    }
+
+    function updateEditorCounters(text, prog) {
+      const words = countWords(text);
+      const chars = String(text || "").length;
+      document.getElementById("word-count").textContent = `${words} words`;
+      document.getElementById("char-count").textContent = `${chars} chars`;
+      document.getElementById("attempt-count").textContent = `Attempts: ${prog ? prog.attempts : 0}`;
+      document.getElementById("autosave-time").textContent = prog && prog.updatedAt
+        ? `Saved ${new Date(prog.updatedAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`
+        : "Not saved yet";
+    }
+
+    function persistDraft(label = "Saved automatically") {
+      const stu = getActiveStudent();
+      const stg = getActiveStage();
+      if (!stu || !stg) return;
+      const prog = getProg(stu.id, stg.id);
+      prog.draft = document.getElementById("writing-editor").value;
+      prog.updatedAt = new Date().toISOString();
+      saveState();
+      document.getElementById("autosave-status").textContent = label;
+      updateEditorCounters(prog.draft, prog);
+    }
+
+    function renderFeedbackCard(evalRes, passed, goal, attempts) {
+      const fbBox = document.getElementById("feedback-area");
+      fbBox.className = `feedback-box ${passed ? "pass" : "retry"}`;
+      fbBox.classList.remove("hidden");
+
+      const tipsHtml = evalRes.issues.length
+        ? `<ul style="margin:6px 0 10px 18px; font-size:13px;">${evalRes.issues.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`
+        : `<p style="font-size:13px; margin:6px 0 10px;">Strong structure, mechanics, and vocabulary detected.</p>`;
+
+      fbBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <strong>${passed ? "Mastery Achieved" : "Smart Feedback & Revision"}</strong>
+          <span class="badge ${passed ? "b-mastered" : "b-support"}">Score: ${evalRes.score}% (Goal ${goal}%)</span>
+        </div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+          Grammar: ${evalRes.grammar}% • Mechanics: ${evalRes.mechanics}% • Vocabulary: ${evalRes.vocabulary}% • Organization: ${evalRes.organization}% • Attempt #${attempts}
+        </div>
+        ${tipsHtml}
+        <div style="font-size:12.5px; background:#ffffff; border:1px solid var(--border); border-radius:8px; padding:9px 11px;">
+          <strong>Writing Rule Explanation:</strong> ${esc(getActiveStage().explanation)}
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       5. ANALYTICS, REPORTS, CERTIFICATES, MANAGEMENT & BACKUP RENDERERS
+       ========================================================================= */
+    function renderAnalytics() {
+      const stu = getActiveStudent();
+      if (!stu) return;
+
+      document.getElementById("analytics-student-title").textContent = `${stu.name} — Writing Analytics`;
+      document.getElementById("analytics-student-sub").textContent = `${getClassName(stu.classId)} • ${getSchool(stu.schoolId).name}`;
+
+      const stageScores = state.stages.map((s) => getProg(stu.id, s.id).bestScore);
+      const avgScore = Math.round(stageScores.reduce((a, b) => a + b, 0) / state.stages.length);
+      const totalAttempts = state.stages.reduce((a, s) => a + getProg(stu.id, s.id).attempts, 0);
+      const masteredStages = state.stages.filter((s) => getProg(stu.id, s.id).bestScore >= getThreshold(stu.id, s)).length;
+
+      document.getElementById("analytics-avg-badge").textContent = `Average: ${avgScore}%`;
+      document.getElementById("analytics-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Overall Mastery</div><div class="kpi-val">${avgScore}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">Stages Mastered</div><div class="kpi-val">${masteredStages}/${state.stages.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Total Attempts</div><div class="kpi-val">${totalAttempts}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Top Skill</div><div class="kpi-val">${Object.entries(stu.skills).sort((a, b) => b[1] - a[1])[0][0]}</div></div>
+      `;
+
+      // SVG Bar Chart for Stages
+      const svgW = 460;
+      const svgH = 190;
+      const barW = 68;
+      const gap = 32;
+      const barsSvg = state.stages
+        .map((stg, idx) => {
+          const val = getProg(stu.id, stg.id).bestScore;
+          const h = Math.round((val / 100) * 125);
+          const x = 36 + idx * (barW + gap);
+          const y = 145 - h;
+          const fill = idx % 2 === 0 ? "#db2777" : "#7e22ce";
+          return `
+            <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="8" fill="${fill}" />
+            <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="bold" fill="#2e1065">${val}%</text>
+            <text x="${x + barW / 2}" y="166" text-anchor="middle" font-size="11" fill="#6b5b7b">Stage ${stg.order}</text>
+          `;
+        })
+        .join("");
+
+      document.getElementById("stage-chart-wrap").innerHTML = `
+        <svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="auto" role="img" aria-label="Stage Mastery Chart">
+          <line x1="24" y1="145" x2="${svgW - 16}" y2="145" stroke="#e9d5ff" stroke-width="2" />
+          ${barsSvg}
+        </svg>
+      `;
+
+      document.getElementById("skills-chart-wrap").innerHTML = Object.entries(stu.skills)
+        .map(([skill, val], i) => {
+          const grad = i % 2 === 0 ? "linear-gradient(90deg,#ec4899,#db2777)" : "linear-gradient(90deg,#9333ea,#7e22ce)";
+          return `
+            <div style="margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:700; margin-bottom:4px;">
+                <span>${esc(skill)}</span><span>${val}%</span>
+              </div>
+              <div style="height:10px; background:#f3e8ff; border-radius:999px; overflow:hidden;">
+                <div style="width:${val}%; height:100%; background:${grad}; border-radius:999px;"></div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderReports() {
+      const sch = getSchool();
+      const allTch = getTeachers();
+      const tchSel = document.getElementById("rep-teacher");
+      const prevTch = tchSel.value || state.activeTeacherId || "ALL";
+      tchSel.innerHTML = `<option value="ALL">All Teachers</option>` + allTch.map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join("");
+      tchSel.value = [...tchSel.options].some((o) => o.value === prevTch) ? prevTch : "ALL";
+
+      const tf = tchSel.value;
+      const teacherClasses = getClasses().filter((c) => tf === "ALL" || c.teacherId === tf);
+      const allowedClassIds = new Set(teacherClasses.map((c) => c.id));
+
+      const clsSel = document.getElementById("rep-class");
+      const prevCls = clsSel.value;
+      clsSel.innerHTML = `<option value="ALL">All Classes</option>` + teacherClasses.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+      clsSel.value = [...clsSel.options].some((o) => o.value === prevCls) ? prevCls : "ALL";
+
+      const stgSel = document.getElementById("rep-stage");
+      const prevStg = stgSel.value;
+      stgSel.innerHTML = `<option value="ALL">All Stages (Average)</option>` + state.stages.map((s) => `<option value="${s.id}">Stage ${s.order}: ${esc(s.title)}</option>`).join("");
+      stgSel.value = [...stgSel.options].some((o) => o.value === prevStg) ? prevStg : "ALL";
+
+      const activeRepTeacher = tf !== "ALL" ? (allTch.find((t) => t.id === tf) || getActiveTeacher()) : getActiveTeacher();
+      const metaLine = `${sch.name} • Teacher: ${activeRepTeacher ? activeRepTeacher.name : "Areej Alhothaly"} • ${new Date().toISOString().slice(0, 10)}`;
+      document.getElementById("reports-meta-line").textContent = metaLine;
+      document.getElementById("print-report-header").textContent = metaLine;
+
+      const cf = clsSel.value;
+      const sf = stgSel.value;
+      const stf = document.getElementById("rep-status").value;
+      const q = document.getElementById("rep-search").value.trim().toLowerCase();
+
+      const rows = getStudents()
+        .filter((s) => allowedClassIds.has(s.classId))
+        .filter((s) => cf === "ALL" || s.classId === cf)
+        .filter((s) => !q || s.name.toLowerCase().includes(q))
+        .map((s) => {
+          const score = sf === "ALL"
+            ? Math.round(state.stages.reduce((a, st) => a + getProg(s.id, st.id).bestScore, 0) / state.stages.length)
+            : getProg(s.id, sf).bestScore;
+          const attempts = sf === "ALL"
+            ? state.stages.reduce((a, st) => a + getProg(s.id, st.id).attempts, 0)
+            : getProg(s.id, sf).attempts;
+          const updated = state.stages.map((st) => getProg(s.id, st.id).updatedAt).sort().pop() || "";
+          const status = score >= 75 ? "Mastered" : score >= 50 ? "In Progress" : "Needs Support";
+          const clsObj = getClassObj(s.classId);
+          const teacherName = clsObj ? getTeacherName(clsObj.teacherId) : getTeacherName(state.activeTeacherId);
+          return { s, className: getClassName(s.classId), teacherName, score, attempts, status, updated };
+        })
+        .filter((r) => stf === "ALL" || r.status === stf);
+
+      const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.score, 0) / rows.length) : 0;
+      const mastered = rows.filter((r) => r.status === "Mastered").length;
+      const support = rows.filter((r) => r.status === "Needs Support").length;
+
+      document.getElementById("reports-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Students Listed</div><div class="kpi-val">${rows.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Class Average</div><div class="kpi-val">${avg}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">Mastered</div><div class="kpi-val">${mastered}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Needs Support</div><div class="kpi-val">${support}</div></div>
+      `;
+
+      document.getElementById("reports-tbody").innerHTML = rows.length
+        ? rows.map((r) => {
+            const bClass = r.status === "Mastered" ? "b-mastered" : r.status === "In Progress" ? "b-open" : "b-support";
+            return `
+              <tr>
+                <td><strong>${esc(r.s.name)}</strong></td>
+                <td>${esc(r.className)}</td>
+                <td>${esc(r.teacherName)}</td>
+                <td><strong>${r.score}%</strong></td>
+                <td>${r.attempts}</td>
+                <td><span class="badge ${bClass}">${r.status}</span></td>
+                <td>${r.updated ? esc(r.updated.slice(0, 10)) : "—"}</td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No matching student records found.</td></tr>`;
+
+      renderReports._latestRows = rows;
+    }
+
+    function buildQrSvg(text) {
+      const data = String(text || "WRITEUP");
+      const size = 21;
+      const cells = [];
+      let hash = 2166136261;
+      for (let i = 0; i < data.length; i += 1) {
+        hash ^= data.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      for (let r = 0; r < size; r += 1) {
+        for (let c = 0; c < size; c += 1) {
+          const inFinder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+          let dark = false;
+          if (inFinder) {
+            const lr = r < 7 ? r : r - (size - 7);
+            const lc = c < 7 ? c : c - (size - 7);
+            dark = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+          } else {
+            const mix = ((hash >>> ((r * size + c) % 24)) ^ (r * 31 + c * 17)) & 1;
+            dark = mix === 1;
+          }
+          if (dark) {
+            cells.push(`<rect x="${c * 5 + 5}" y="${r * 5 + 5}" width="5" height="5" fill="#2e1065" />`);
+          }
+        }
+      }
+      return `<svg viewBox="0 0 115 115" width="96" height="96" role="img" aria-label="Certificate Verification QR Code"><rect width="115" height="115" rx="8" fill="#ffffff" stroke="#e9d5ff" />${cells.join("")}</svg>`;
+    }
+
+    function previewCert(cert) {
+      const box = document.getElementById("cert-preview");
+      if (!cert) {
+        box.innerHTML = `<p class="card-sub">Select or generate a certificate to preview.</p>`;
+        return;
+      }
+      box.innerHTML = `
+        <div style="font-size:12px; font-weight:800; letter-spacing:1.2px; color:var(--purple);">WRITE UP ACHIEVEMENT CERTIFICATE</div>
+        <div class="cert-title">${esc(cert.title)}</div>
+        <p style="font-size:13px; color:var(--text-muted);">Proudly presented to</p>
+        <div class="cert-student">${esc(cert.studentName)}</div>
+        <p style="font-size:13.5px; max-width:480px; margin:0 auto 14px;">
+          For demonstrating dedication and achieving <strong>${esc(cert.score)}</strong> at <strong>${esc(cert.schoolName)}</strong>.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-around; align-items:center; gap:14px; margin-top:16px; padding-top:14px; border-top:1px dashed var(--border);">
+          <div style="font-size:12.5px; text-align:left;">
+            <div><strong>${esc(cert.teacherName)}</strong></div>
+            <div style="color:var(--text-muted);">Issued: ${esc(cert.issuedAt)}</div>
+            <div style="color:var(--purple); font-weight:700;">ID: ${esc(cert.id)}</div>
+          </div>
+          <div>${buildQrSvg(`${cert.id}|${cert.studentName}|${cert.score}`)}</div>
+        </div>
+      `;
+    }
+
+    function renderCertificates() {
+      const allTch = getTeachers();
+      const curTch = getActiveTeacher();
+      document.getElementById("cert-teacher").innerHTML = allTch
+        .map((t) => `<option value="${t.id}" ${curTch && t.id === curTch.id ? "selected" : ""}>${esc(t.name)} (${esc(getSchool(t.schoolId).name)})</option>`)
+        .join("");
+
+      document.getElementById("cert-student").innerHTML = getStudents()
+        .map((s) => `<option value="${s.id}" ${s.id === state.activeStudentId ? "selected" : ""}>${esc(s.name)}</option>`)
+        .join("");
+
+      const list = state.certificates.filter((c) => c.schoolId === state.activeSchoolId);
+      previewCert(list[0] || state.certificates[0]);
+
+      document.getElementById("cert-gallery").innerHTML = list.length
+        ? list.map((c) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 11px; border:1px solid var(--border); border-radius:10px; background:var(--surface-soft); font-size:12.5px;">
+              <div>
+                <strong>${esc(c.studentName)}</strong> — ${esc(c.score)}<br/>
+                <span style="font-size:11.5px; color:var(--text-muted);">${esc(c.teacherName)}</span> • <code style="color:var(--purple);">${esc(c.id)}</code>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline prev-c-btn" data-id="${esc(c.id)}">Preview</button>
+            </div>
+          `).join("")
+        : `<p class="card-sub">No certificates issued for this school yet.</p>`;
+
+      document.querySelectorAll(".prev-c-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const found = state.certificates.find((x) => x.id === b.dataset.id);
+          if (found) previewCert(found);
+        });
+      });
+    }
+
+    function renderSchoolMgmt() {
+      // 1. Teachers
+      document.getElementById("add-tch-school").innerHTML = state.schools
+        .map((s) => `<option value="${s.id}" ${s.id === state.activeSchoolId ? "selected" : ""}>${esc(s.name)}</option>`)
+        .join("");
+
+      document.getElementById("mgmt-teachers-list").innerHTML = state.teachers
+        .map((t) => {
+          const isAct = t.id === state.activeTeacherId;
+          const schObj = getSchool(t.schoolId);
+          const tchClasses = state.classes.filter((c) => c.teacherId === t.id);
+          const clsCount = tchClasses.length;
+          const stuCount = state.students.filter((s) => tchClasses.some((c) => c.id === s.classId)).length;
+          const metaBits = [
+            t.teacherCode ? `ID: ${esc(t.teacherCode)}` : "",
+            t.gradeLevel ? esc(t.gradeLevel) : "",
+            esc(t.role || "English Writing Teacher"),
+            esc(schObj ? schObj.name : ""),
+            `${clsCount} class(es)`,
+            `${stuCount} student(s)`
+          ].filter(Boolean);
+          return `
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:12px; border:1.5px solid ${isAct ? "var(--pink-bright)" : "var(--border)"}; border-radius:12px; background:${isAct ? "var(--surface-pink)" : "#ffffff"};">
+              <div>
+                <strong>${esc(t.name)}</strong>
+                ${isAct ? `<span class="badge b-mastered">Active</span>` : ""}
+                ${t.primary ? `<span class="badge b-open">Lead</span>` : ""}
+                <div style="font-size:12px; color:var(--text-muted);">${metaBits.join(" • ")}</div>
+                ${t.email ? `<div style="font-size:11.5px; color:var(--purple);">${esc(t.email)}</div>` : ""}
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <button type="button" class="btn btn-sm btn-soft act-tch-btn" data-id="${t.id}">Select</button>
+                <button type="button" class="btn btn-sm btn-outline edit-tch-btn" data-id="${t.id}">Edit</button>
+                ${!t.primary ? `<button type="button" class="btn btn-sm btn-outline del-tch-btn" data-id="${t.id}">Delete</button>` : ""}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      document.querySelectorAll(".act-tch-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const t = state.teachers.find((x) => x.id === b.dataset.id);
+          if (!t) return;
+          state.activeTeacherId = t.id;
+          state.activeSchoolId = t.schoolId;
+          saveState();
+          syncHeader();
+          renderSchoolMgmt();
+          toast(`Active teacher: ${t.name}`);
+        });
+      });
+
+      document.querySelectorAll(".edit-tch-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const t = state.teachers.find((x) => x.id === b.dataset.id);
+          if (!t) return;
+          const existingClasses = state.classes.filter((c) => c.teacherId === t.id).map((c) => c.name);
+          document.getElementById("edit-tch-id").value = t.id;
+          document.getElementById("tch-form-title").textContent = "Edit Teacher & Details";
+          document.getElementById("add-tch-name").value = t.name;
+          document.getElementById("add-tch-code").value = t.teacherCode || "";
+          document.getElementById("add-tch-grade").value = t.gradeLevel || "";
+          document.getElementById("add-tch-role").value = t.role || "English Writing Teacher";
+          document.getElementById("add-tch-school").value = t.schoolId;
+          document.getElementById("add-tch-email").value = t.email || "";
+          document.getElementById("add-tch-classes").value = existingClasses.join(", ");
+          document.getElementById("add-tch-students").value = "";
+          document.getElementById("add-tch-active").checked = t.id === state.activeTeacherId;
+          document.getElementById("cancel-tch-edit-btn").classList.remove("hidden");
+        });
+      });
+
+      document.querySelectorAll(".del-tch-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const id = b.dataset.id;
+          const fallback = state.teachers.find((x) => x.id !== id && x.primary) || state.teachers.find((x) => x.id !== id);
+          if (!fallback) return toast("At least one teacher is required.");
+          state.classes.forEach((c) => {
+            if (c.teacherId === id) c.teacherId = fallback.id;
+          });
+          state.teachers = state.teachers.filter((x) => x.id !== id);
+          if (state.activeTeacherId === id) state.activeTeacherId = fallback.id;
+          saveState();
+          syncHeader();
+          renderSchoolMgmt();
+          toast("Teacher removed.");
+        });
+      });
+
+      // 2. Classes
+      document.getElementById("add-cls-teacher").innerHTML = state.teachers
+        .map((t) => `<option value="${t.id}" ${t.id === state.activeTeacherId ? "selected" : ""}>${esc(t.name)}</option>`)
+        .join("");
+      document.getElementById("add-cls-school").innerHTML = state.schools
+        .map((s) => `<option value="${s.id}" ${s.id === state.activeSchoolId ? "selected" : ""}>${esc(s.name)}</option>`)
+        .join("");
+
+      const allClasses = getClasses();
+      document.getElementById("mgmt-classes-list").innerHTML = allClasses.length
+        ? allClasses.map((c) => {
+            const count = state.students.filter((s) => s.classId === c.id).length;
+            return `
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:11px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-soft);">
+                <div>
+                  <strong>${esc(c.name)}</strong> <span class="badge b-open">${count} student(s)</span>
+                  <div style="font-size:12px; color:var(--text-muted);">Teacher: <strong>${esc(getTeacherName(c.teacherId))}</strong></div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-sm btn-outline edit-cls-btn" data-id="${c.id}">Edit</button>
+                  <button type="button" class="btn btn-sm btn-outline del-cls-btn" data-id="${c.id}">Delete</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="card-sub">No classes created yet for this school.</p>`;
+
+      document.querySelectorAll(".edit-cls-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const c = state.classes.find((x) => x.id === b.dataset.id);
+          if (!c) return;
+          document.getElementById("edit-cls-id").value = c.id;
+          document.getElementById("cls-form-title").textContent = "Edit Class";
+          document.getElementById("add-cls-name").value = c.name;
+          document.getElementById("add-cls-teacher").value = c.teacherId || state.activeTeacherId;
+          document.getElementById("add-cls-school").value = c.schoolId;
+          document.getElementById("cancel-cls-edit-btn").classList.remove("hidden");
+        });
+      });
+
+      document.querySelectorAll(".del-cls-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.classes = state.classes.filter((x) => x.id !== b.dataset.id);
+          saveState();
+          renderSchoolMgmt();
+          toast("Class deleted.");
+        });
+      });
+
+      // 3. Students (Single + Batch)
+      const clsOpts = allClasses.map((c) => `<option value="${c.id}">${esc(c.name)} — ${esc(getTeacherName(c.teacherId))}</option>`).join("");
+      document.getElementById("add-stu-class").innerHTML = clsOpts || `<option value="">No class available</option>`;
+      document.getElementById("batch-stu-class").innerHTML = clsOpts || `<option value="">No class available</option>`;
+
+      const filterSel = document.getElementById("filter-stu-class");
+      const prevFilter = filterSel.value;
+      filterSel.innerHTML = `<option value="ALL">All Classes (${getStudents().length})</option>` + allClasses
+        .map((c) => `<option value="${c.id}">${esc(c.name)} (${getStudents().filter((s) => s.classId === c.id).length})</option>`)
+        .join("");
+      if ([...filterSel.options].some((o) => o.value === prevFilter)) filterSel.value = prevFilter;
+
+      const visibleStu = getStudents().filter((s) => filterSel.value === "ALL" || s.classId === filterSel.value);
+      document.getElementById("mgmt-students-list").innerHTML = visibleStu.length
+        ? visibleStu.map((s) => {
+            const clsObj = getClassObj(s.classId);
+            const tName = clsObj ? getTeacherName(clsObj.teacherId) : "—";
+            return `
+              <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#ffffff;">
+                <div>
+                  <strong>${esc(s.name)}</strong> ${s.studentCode ? `<span class="badge b-open">${esc(s.studentCode)}</span>` : ""}
+                  <div style="font-size:12px; color:var(--text-muted);">${esc(getClassName(s.classId))} • ${esc(tName)}${s.notes ? ` • ${esc(s.notes)}` : ""}</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-sm btn-outline edit-stu-btn" data-id="${s.id}">Edit</button>
+                  <button type="button" class="btn btn-sm btn-outline del-stu-btn" data-id="${s.id}">Remove</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p class="card-sub">No students in this class filter.</p>`;
+
+      document.querySelectorAll(".edit-stu-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          const s = state.students.find((x) => x.id === b.dataset.id);
+          if (!s) return;
+          document.getElementById("edit-stu-id").value = s.id;
+          document.getElementById("stu-form-title").textContent = "Edit Student";
+          document.getElementById("add-stu-name").value = s.name;
+          document.getElementById("add-stu-class").value = s.classId;
+          document.getElementById("add-stu-id-code").value = s.studentCode || "";
+          document.getElementById("add-stu-notes").value = s.notes || "";
+          document.getElementById("cancel-stu-edit-btn").classList.remove("hidden");
+        });
+      });
+
+      document.querySelectorAll(".del-stu-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.students = state.students.filter((x) => x.id !== b.dataset.id);
+          saveState();
+          syncHeader();
+          renderSchoolMgmt();
+          toast("Student removed.");
+        });
+      });
+
+      // 4. Schools
+      document.getElementById("mgmt-schools-list").innerHTML = state.schools
+        .map((s) => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:12px; border:1.5px solid ${s.id === state.activeSchoolId ? "var(--pink)" : "var(--border)"}; border-radius:12px; background:${s.id === state.activeSchoolId ? "var(--surface-pink)" : "#ffffff"};">
+            <div>
+              <strong>${esc(s.name)}</strong> ${s.primary ? `<span class="badge b-open">Primary</span>` : ""}
+              <div style="font-size:12px; color:var(--text-muted);">${esc(s.city)}</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-soft pick-sch-btn" data-id="${s.id}">${s.id === state.activeSchoolId ? "Active" : "Switch"}</button>
+          </div>
+        `)
+        .join("");
+
+      document.querySelectorAll(".pick-sch-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          state.activeSchoolId = b.dataset.id;
+          saveState();
+          syncHeader();
+          renderSchoolMgmt();
+          toast("Switched active school.");
+        });
+      });
+
+      // 5. Curriculum
+      document.getElementById("mgmt-stages-list").innerHTML = state.stages
+        .map((st) => `
+          <div style="padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--surface-soft);">
+            <strong>Stage ${st.order}: ${esc(st.title)}</strong> <span class="badge b-open">Min ${st.minWords} words • Goal ${st.threshold}%</span>
+            <div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">${esc(st.prompt)}</div>
+          </div>
+        `)
+        .join("");
+    }
+
+    function renderBackup() {
+      const raw = localStorage.getItem(STORAGE_KEY) || "";
+      const kb = (raw.length / 1024).toFixed(1);
+      document.getElementById("backup-size-kb").textContent = `${kb} KB`;
+      document.getElementById("backup-last-ts").textContent = state.lastBackupAt
+        ? new Date(state.lastBackupAt).toLocaleString("en-US")
+        : "Never";
+      document.getElementById("backup-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Teachers / Classes</div><div class="kpi-val">${state.teachers.length} / ${state.classes.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Students</div><div class="kpi-val">${state.students.length}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Certificates</div><div class="kpi-val">${state.certificates.length}</div></div>
+      `;
+    }
+
+    /* =========================================================================
+       6. EVENT LISTENERS & PWA SETUP
+       ========================================================================= */
+    function bindEvents() {
+      let autoSaveTimer = null;
+
+      document.querySelectorAll(".nav-tab").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById("role-select").addEventListener("change", (e) => {
+        state.activeRole = e.target.value;
+        saveState();
+        syncHeader();
+        switchTab(document.querySelector(".nav-tab.active").dataset.tab);
+      });
+
+      document.getElementById("school-select").addEventListener("change", (e) => {
+        state.activeSchoolId = e.target.value;
+        saveState();
+        syncHeader();
+        switchTab(document.querySelector(".nav-tab.active").dataset.tab);
+      });
+
+      document.getElementById("teacher-select").addEventListener("change", (e) => {
+        state.activeTeacherId = e.target.value;
+        saveState();
+        switchTab(document.querySelector(".nav-tab.active").dataset.tab);
+      });
+
+      document.getElementById("student-select").addEventListener("change", (e) => {
+        state.activeStudentId = e.target.value;
+        saveState();
+        switchTab(document.querySelector(".nav-tab.active").dataset.tab);
+      });
+
+      document.getElementById("writing-editor").addEventListener("input", () => {
+        document.getElementById("autosave-status").textContent = "Saving draft...";
+        const stu = getActiveStudent();
+        const stg = getActiveStage();
+        if (stu && stg) {
+          updateEditorCounters(document.getElementById("writing-editor").value, getProg(stu.id, stg.id));
+        }
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = setTimeout(() => persistDraft("Auto Saved"), 650);
+      });
+
+      document.getElementById("save-draft-btn").addEventListener("click", () => {
+        persistDraft("Draft Saved");
+        toast("Draft saved locally.");
+      });
+
+      document.getElementById("hint-btn").addEventListener("click", () => {
+        const stu = getActiveStudent();
+        const stg = getActiveStage();
+        if (!stu || !stg) return;
+        const prog = getProg(stu.id, stg.id);
+        const idx = Math.min(prog.attempts, stg.hints.length - 1);
+        const fbBox = document.getElementById("feedback-area");
+        fbBox.className = "feedback-box";
+        fbBox.classList.remove("hidden");
+        fbBox.innerHTML = `
+          <strong>Progressive Hint (${idx + 1} of ${stg.hints.length}):</strong>
+          <p style="font-size:13px; margin-top:6px;">${esc(stg.hints[idx])}</p>
+        `;
+      });
+
+      document.getElementById("submit-draft-btn").addEventListener("click", () => {
+        const stu = getActiveStudent();
+        const stg = getActiveStage();
+        if (!stu || !stg) return;
+        const prog = getProg(stu.id, stg.id);
+        prog.draft = document.getElementById("writing-editor").value;
+
+        const evalRes = evaluateWriting(prog.draft, stg);
+        const goal = getThreshold(stu.id, stg);
+        const passed = evalRes.score >= goal;
+
+        prog.attempts += 1;
+        prog.score = evalRes.score;
+        prog.bestScore = Math.max(prog.bestScore, evalRes.score);
+        prog.submitted = true;
+        prog.updatedAt = new Date().toISOString();
+        prog.history.push({ score: evalRes.score, at: prog.updatedAt });
+
+        stu.skills.Grammar = Math.round((stu.skills.Grammar + evalRes.grammar) / 2);
+        stu.skills.Mechanics = Math.round((stu.skills.Mechanics + evalRes.mechanics) / 2);
+        stu.skills.Vocabulary = Math.round((stu.skills.Vocabulary + evalRes.vocabulary) / 2);
+        stu.skills.Organization = Math.round((stu.skills.Organization + evalRes.organization) / 2);
+
+        saveState();
+        renderWorkspace();
+        renderFeedbackCard(evalRes, passed, goal, prog.attempts);
+        toast(passed ? `Stage ${stg.order} mastered (${evalRes.score}%)!` : `Feedback ready (${evalRes.score}%). Try again!`);
+      });
+
+      document.getElementById("retry-btn").addEventListener("click", () => {
+        const editor = document.getElementById("writing-editor");
+        editor.focus();
+        toast("Revise your draft and submit again.");
+      });
+
+      document.getElementById("save-override-btn").addEventListener("click", () => {
+        const stu = getActiveStudent();
+        const stg = getActiveStage();
+        if (!stu || !stg) return;
+        const prog = getProg(stu.id, stg.id);
+        prog.manualOverride = document.getElementById("override-unlock-chk").checked;
+        const rawThresh = document.getElementById("override-threshold").value;
+        prog.customThreshold = rawThresh === "default" ? null : Number(rawThresh);
+        saveState();
+        renderWorkspace();
+        toast("Mastery setting updated.");
+      });
+
+      // Reports Events
+      ["rep-teacher", "rep-class", "rep-stage", "rep-status"].forEach((id) => {
+        document.getElementById(id).addEventListener("change", renderReports);
+      });
+      document.getElementById("rep-search").addEventListener("input", renderReports);
+
+      document.getElementById("export-csv-btn").addEventListener("click", () => {
+        const rows = renderReports._latestRows || [];
+        const lines = [
+          ["Student", "Class", "Teacher", "Score (%)", "Attempts", "Status", "Last Updated"].join(","),
+          ...rows.map((r) => [
+            `"${r.s.name.replace(/"/g, '""')}"`,
+            `"${r.className.replace(/"/g, '""')}"`,
+            `"${r.teacherName.replace(/"/g, '""')}"`,
+            r.score,
+            r.attempts,
+            `"${r.status}"`,
+            `"${(r.updated || "").slice(0, 10)}"`
+          ].join(","))
+        ];
+        const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `writeup-report-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast("CSV report exported.");
+      });
+
+      document.getElementById("print-pdf-btn").addEventListener("click", () => window.print());
+
+      // Certificate Events
+      document.querySelectorAll("[data-cert-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-cert-tab]").forEach((x) => x.classList.toggle("active", x === btn));
+          document.getElementById("cert-pane-issue").classList.toggle("hidden", btn.dataset.certTab !== "issue");
+          document.getElementById("cert-pane-verify").classList.toggle("hidden", btn.dataset.certTab !== "verify");
+        });
+      });
+
+      document.getElementById("issue-cert-btn").addEventListener("click", () => {
+        const stu = state.students.find((s) => s.id === document.getElementById("cert-student").value);
+        if (!stu) return;
+        const tch = state.teachers.find((t) => t.id === document.getElementById("cert-teacher").value) || getActiveTeacher();
+        const cert = {
+          id: `WU-37M-2026-${Math.floor(1000 + Math.random() * 8999)}`,
+          schoolId: state.activeSchoolId,
+          schoolName: getSchool().name,
+          studentId: stu.id,
+          studentName: stu.name,
+          title: document.getElementById("cert-title").value,
+          score: document.getElementById("cert-score").value.trim() || "95%",
+          teacherName: tch ? `Teacher ${tch.name}` : "Teacher Areej Alhothaly",
+          issuedAt: new Date().toISOString().slice(0, 10)
+        };
+        state.certificates.unshift(cert);
+        saveState();
+        renderCertificates();
+        previewCert(cert);
+        toast(`Issued certificate ${cert.id}`);
+      });
+
+      document.getElementById("verify-cert-btn").addEventListener("click", () => {
+        const code = document.getElementById("verify-cert-input").value.trim().toUpperCase();
+        const found = state.certificates.find((c) => c.id.toUpperCase() === code);
+        const resBox = document.getElementById("verify-cert-result");
+        if (found) {
+          previewCert(found);
+          resBox.innerHTML = `<span class="badge b-mastered">Verified</span> <strong style="font-size:12.5px;">${esc(found.studentName)} — ${esc(found.title)} (${esc(found.score)})</strong>`;
+        } else {
+          resBox.innerHTML = `<span class="badge b-support">Not Found</span> <span style="font-size:12.5px;">No certificate matches that ID.</span>`;
+        }
+      });
+
+      document.getElementById("print-cert-btn").addEventListener("click", () => window.print());
+
+      // Management Events
+      document.querySelectorAll("[data-mgmt-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-mgmt-tab]").forEach((x) => x.classList.toggle("active", x === btn));
+          ["teachers", "classes", "students", "schools", "curriculum"].forEach((k) => {
+            document.getElementById(`mgmt-pane-${k}`).classList.toggle("hidden", btn.dataset.mgmtTab !== k);
+          });
+        });
+      });
+
+      const resetTeacherForm = () => {
+        document.getElementById("edit-tch-id").value = "";
+        document.getElementById("tch-form-title").textContent = "New Teacher";
+        document.getElementById("add-tch-name").value = "";
+        document.getElementById("add-tch-code").value = "";
+        document.getElementById("add-tch-grade").value = "";
+        document.getElementById("add-tch-role").value = "English Writing Teacher";
+        document.getElementById("add-tch-email").value = "";
+        document.getElementById("add-tch-classes").value = "";
+        document.getElementById("add-tch-students").value = "";
+        document.getElementById("add-tch-active").checked = true;
+        document.getElementById("cancel-tch-edit-btn").classList.add("hidden");
+      };
+
+      document.getElementById("cancel-tch-edit-btn").addEventListener("click", resetTeacherForm);
+      document.getElementById("save-tch-btn").addEventListener("click", () => {
+        const name = document.getElementById("add-tch-name").value.trim();
+        if (!name) return toast("Please enter a teacher name.");
+        const teacherCode = document.getElementById("add-tch-code").value.trim();
+        const gradeLevel = document.getElementById("add-tch-grade").value.trim();
+        const role = document.getElementById("add-tch-role").value.trim() || "English Writing Teacher";
+        const schoolId = document.getElementById("add-tch-school").value || state.activeSchoolId;
+        const email = document.getElementById("add-tch-email").value.trim();
+        const classNames = document.getElementById("add-tch-classes").value
+          .split(/[\n,]+/)
+          .map((c) => c.trim())
+          .filter(Boolean);
+        const studentLines = document.getElementById("add-tch-students").value
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+        const makeActive = document.getElementById("add-tch-active").checked;
+        const editId = document.getElementById("edit-tch-id").value;
+
+        let targetTeacherId = editId;
+        if (editId) {
+          const item = state.teachers.find((t) => t.id === editId);
+          if (item) {
+            item.name = name;
+            item.teacherCode = teacherCode;
+            item.gradeLevel = gradeLevel;
+            item.role = role;
+            item.schoolId = schoolId;
+            item.email = email;
+          }
+          if (makeActive) {
+            state.activeTeacherId = editId;
+            state.activeSchoolId = schoolId;
+          }
+        } else {
+          targetTeacherId = "tch-" + Date.now();
+          state.teachers.push({ id: targetTeacherId, schoolId, name, teacherCode, gradeLevel, role, email, primary: false });
+          if (makeActive) {
+            state.activeTeacherId = targetTeacherId;
+            state.activeSchoolId = schoolId;
+          }
+        }
+
+        const existingTchClasses = state.classes.filter((c) => c.teacherId === targetTeacherId);
+        const createdClasses = [];
+        classNames.forEach((clsName, idx) => {
+          const alreadyExists = existingTchClasses.find((c) => c.name.toLowerCase() === clsName.toLowerCase());
+          if (alreadyExists) {
+            alreadyExists.schoolId = schoolId;
+            createdClasses.push(alreadyExists);
+          } else {
+            const newCls = {
+              id: `cls-${Date.now()}-${idx}-${Math.floor(Math.random() * 90)}`,
+              schoolId,
+              teacherId: targetTeacherId,
+              name: clsName
+            };
+            state.classes.push(newCls);
+            createdClasses.push(newCls);
+          }
+        });
+
+        let targetClassId = createdClasses[0] ? createdClasses[0].id : (existingTchClasses[0] ? existingTchClasses[0].id : "");
+        if (!targetClassId && studentLines.length) {
+          const autoCls = {
+            id: `cls-${Date.now()}-auto`,
+            schoolId,
+            teacherId: targetTeacherId,
+            name: gradeLevel ? `${gradeLevel} - Section A` : `${name} - Class A`
+          };
+          state.classes.push(autoCls);
+          targetClassId = autoCls.id;
+        }
+
+        if (targetClassId && studentLines.length) {
+          studentLines.forEach((stuName, idx) => {
+            const stuId = `stu-${Date.now()}-${idx}-${Math.floor(Math.random() * 999)}`;
+            state.students.push({
+              id: stuId,
+              schoolId,
+              classId: targetClassId,
+              studentCode: teacherCode ? `${teacherCode}-S${idx + 1}` : "",
+              notes: `Assigned to ${name}`,
+              name: stuName,
+              skills: { Grammar: 75, Mechanics: 75, Vocabulary: 75, Organization: 75 }
+            });
+            ensureInitialStudentProgress(stuId);
+            if (idx === 0 && makeActive) {
+              state.activeStudentId = stuId;
+            }
+          });
+        }
+
+        resetTeacherForm();
+        saveState();
+        syncHeader();
+        renderSchoolMgmt();
+        toast(editId ? "Teacher and linked data updated." : `New teacher "${name}" and linked data saved.`);
+      });
+
+      const resetClassForm = () => {
+        document.getElementById("edit-cls-id").value = "";
+        document.getElementById("cls-form-title").textContent = "Add Class";
+        document.getElementById("add-cls-name").value = "";
+        document.getElementById("cancel-cls-edit-btn").classList.add("hidden");
+      };
+
+      document.getElementById("cancel-cls-edit-btn").addEventListener("click", resetClassForm);
+      document.getElementById("save-cls-btn").addEventListener("click", () => {
+        const name = document.getElementById("add-cls-name").value.trim();
+        if (!name) return toast("Please enter a class name.");
+        const teacherId = document.getElementById("add-cls-teacher").value || state.activeTeacherId;
+        const schoolId = document.getElementById("add-cls-school").value || state.activeSchoolId;
+        const editId = document.getElementById("edit-cls-id").value;
+
+        if (editId) {
+          const item = state.classes.find((c) => c.id === editId);
+          if (item) {
+            item.name = name;
+            item.teacherId = teacherId;
+            item.schoolId = schoolId;
+          }
+          toast("Class updated.");
+        } else {
+          state.classes.push({ id: "cls-" + Date.now(), schoolId, teacherId, name });
+          toast("Class added.");
+        }
+        resetClassForm();
+        saveState();
+        renderSchoolMgmt();
+      });
+
+      const resetStudentForm = () => {
+        document.getElementById("edit-stu-id").value = "";
+        document.getElementById("stu-form-title").textContent = "Add Single Student";
+        document.getElementById("add-stu-name").value = "";
+        document.getElementById("add-stu-id-code").value = "";
+        document.getElementById("add-stu-notes").value = "";
+        document.getElementById("cancel-stu-edit-btn").classList.add("hidden");
+      };
+
+      document.getElementById("cancel-stu-edit-btn").addEventListener("click", resetStudentForm);
+      document.getElementById("save-stu-btn").addEventListener("click", () => {
+        const name = document.getElementById("add-stu-name").value.trim();
+        if (!name) return toast("Please enter a student name.");
+        const classId = document.getElementById("add-stu-class").value;
+        if (!classId) return toast("Please select or create a class first.");
+        const clsObj = getClassObj(classId);
+        const schoolId = (clsObj && clsObj.schoolId) || state.activeSchoolId;
+        const studentCode = document.getElementById("add-stu-id-code").value.trim();
+        const notes = document.getElementById("add-stu-notes").value.trim();
+        const editId = document.getElementById("edit-stu-id").value;
+
+        if (editId) {
+          const item = state.students.find((s) => s.id === editId);
+          if (item) {
+            item.name = name;
+            item.classId = classId;
+            item.schoolId = schoolId;
+            item.studentCode = studentCode;
+            item.notes = notes;
+          }
+          toast("Student updated.");
+        } else {
+          const id = "stu-" + Date.now() + "-" + Math.floor(Math.random() * 90);
+          state.students.push({
+            id,
+            schoolId,
+            classId,
+            studentCode,
+            notes,
+            name,
+            skills: { Grammar: 75, Mechanics: 75, Vocabulary: 75, Organization: 75 }
+          });
+          ensureInitialStudentProgress(id);
+          state.activeStudentId = id;
+          toast("Student added.");
+        }
+        resetStudentForm();
+        saveState();
+        syncHeader();
+        renderSchoolMgmt();
+      });
+
+      document.getElementById("batch-add-stu-btn").addEventListener("click", () => {
+        const classId = document.getElementById("batch-stu-class").value;
+        if (!classId) return toast("Select a target class first.");
+        const lines = document.getElementById("batch-stu-names").value
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        if (!lines.length) return toast("Enter at least one student name.");
+        const clsObj = getClassObj(classId);
+        const schoolId = (clsObj && clsObj.schoolId) || state.activeSchoolId;
+
+        lines.forEach((name, idx) => {
+          const id = `stu-${Date.now()}-${idx}-${Math.floor(Math.random() * 999)}`;
+          state.students.push({
+            id,
+            schoolId,
+            classId,
+            studentCode: "",
+            notes: "Batch enrolled",
+            name,
+            skills: { Grammar: 75, Mechanics: 75, Vocabulary: 75, Organization: 75 }
+          });
+          ensureInitialStudentProgress(id);
+        });
+        document.getElementById("batch-stu-names").value = "";
+        saveState();
+        syncHeader();
+        renderSchoolMgmt();
+        toast(`${lines.length} student(s) added.`);
+      });
+
+      document.getElementById("filter-stu-class").addEventListener("change", renderSchoolMgmt);
+
+      document.getElementById("add-sch-btn").addEventListener("click", () => {
+        const name = document.getElementById("add-sch-name").value.trim();
+        if (!name) return toast("Please enter a school name.");
+        state.schools.push({
+          id: "sch-" + Date.now(),
+          name,
+          city: document.getElementById("add-sch-city").value.trim() || "Makkah",
+          primary: false
+        });
+        document.getElementById("add-sch-name").value = "";
+        saveState();
+        syncHeader();
+        renderSchoolMgmt();
+        toast("School added.");
+      });
+
+      // Backup & Restore Events
+      document.getElementById("export-backup-btn").addEventListener("click", () => {
+        state.lastBackupAt = new Date().toISOString();
+        saveState();
+        renderBackup();
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `writeup-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        toast("Backup exported.");
+      });
+
+      document.getElementById("import-backup-btn").addEventListener("click", () => {
+        const raw = document.getElementById("backup-json-input").value.trim();
+        if (!raw) return toast("Paste JSON or load a file first.");
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.students) || !Array.isArray(parsed.stages)) {
+            return toast("Invalid backup structure.");
+          }
+          const seed = buildSeedState();
+          state = {
+            ...seed,
+            ...parsed,
+            schools: Array.isArray(parsed.schools) && parsed.schools.length ? parsed.schools : seed.schools,
+            teachers: Array.isArray(parsed.teachers) && parsed.teachers.length ? parsed.teachers : seed.teachers,
+            classes: Array.isArray(parsed.classes) && parsed.classes.length ? parsed.classes : seed.classes,
+            students: parsed.students,
+            stages: parsed.stages,
+            progress: parsed.progress && typeof parsed.progress === "object" ? parsed.progress : {},
+            certificates: Array.isArray(parsed.certificates) ? parsed.certificates : seed.certificates
+          };
+          state.students.forEach((s) => ensureInitialStudentProgress(s.id));
+          saveState();
+          syncHeader();
+          switchTab(document.querySelector(".nav-tab.active").dataset.tab);
+          renderBackup();
+          toast("Backup restored.");
+        } catch (err) {
+          console.error(err);
+          toast("Invalid JSON format.");
+        }
+      });
+
+      document.getElementById("backup-file-input").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById("backup-json-input").value = String(reader.result || "");
+          toast("Backup file loaded. Click Restore Backup to apply.");
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("reset-seed-btn").addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadState();
+        saveState();
+        syncHeader();
+        switchTab(document.querySelector(".nav-tab.active").dataset.tab);
+        renderBackup();
+        toast("Demo data reset.");
+      });
+
+      let deferredPrompt = null;
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+      });
+
+      document.getElementById("install-pwa-btn").addEventListener("click", async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          return;
+        }
+        toast("Use your browser menu -> Add to Home Screen / Install App.");
+      });
+
+      window.addEventListener("online", syncHeader);
+      window.addEventListener("offline", syncHeader);
+    }
+
+    function registerPWA() {
+      try {
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#db2777"/><text x="64" y="84" font-size="60" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-weight="bold">W</text></svg>';
+        const manifest = {
+          name: "Write Up — English Writing Platform",
+          short_name: "Write Up",
+          start_url: ".",
+          display: "standalone",
+          background_color: "#fdf2f8",
+          theme_color: "#db2777",
+          icons: [{ src: "data:image/svg+xml," + encodeURIComponent(svg), sizes: "128x128", type: "image/svg+xml" }]
+        };
+        const mUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+        let link = document.querySelector('link[rel="manifest"]');
+        if (!link) {
+          link = document.createElement("link");
+          link.rel = "manifest";
+          document.head.appendChild(link);
+        }
+        link.href = mUrl;
+
+        if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+          const swCode = [
+            'self.addEventListener("install", () => self.skipWaiting());',
+            'self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));',
+            'self.addEventListener("fetch", (e) => { if (e.request.method !== "GET") return; e.respondWith(fetch(e.request).catch(() => caches.match(e.request))); });'
+          ].join("\n");
+          const swUrl = URL.createObjectURL(new Blob([swCode], { type: "application/javascript" }));
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (err) {
+        console.warn("PWA setup note:", err);
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      bindEvents();
+      syncHeader();
+      switchTab("workspace");
+      registerPWA();
+    });
+  </script>
+</body>
+</html>
